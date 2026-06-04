@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>永社辦｜紀念品管理系統</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:       #1a1a2e;
+    --ink-soft:  #4a4a6a;
+    --canvas:    #f5f4f0;
+    --panel:     #ffffff;
+    --accent:    #c0392b;
+    --accent2:   #2980b9;
+    --ok:        #27ae60;
+    --warn:      #e67e22;
+    --border:    #e0ddd6;
+    --mono:      'DM Mono', monospace;
+    --sans:      'Noto Sans TC', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--canvas);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--ink);
+    color: #fff;
+    padding: 0 2rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 3px solid var(--accent);
+  }
+  header h1 {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+  }
+  header h1 span.dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: .7rem;
+    background: rgba(255,255,255,.1);
+    border: 1px solid rgba(255,255,255,.2);
+    padding: .25rem .75rem;
+    border-radius: 99px;
+    letter-spacing: .05em;
+  }
+  .badge.live::before {
+    content: '● ';
+    color: #2ecc71;
+    font-size: .65rem;
+  }
+
+  /* ── LAYOUT ── */
+  .layout {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 2rem 2rem;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 1.2rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-header h2 {
+    font-size: .9rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .card-body { padding: 1.5rem; }
+
+  /* ── FORM ── */
+  .field { margin-bottom: 1.1rem; }
+  .field label {
+    display: block;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: .4rem;
+  }
+  .field input,
+  .field select,
+  .field textarea {
+    width: 100%;
+    font-family: var(--sans);
+    font-size: .9rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .6rem .9rem;
+    background: var(--canvas);
+    color: var(--ink);
+    transition: border-color .15s, box-shadow .15s;
+    outline: none;
+  }
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus {
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px rgba(41,128,185,.12);
+    background: #fff;
+  }
+  .field textarea { resize: vertical; min-height: 72px; }
+
+  .btn-submit {
+    width: 100%;
+    padding: .85rem;
+    background: var(--accent);
+    color: #fff;
+    font-family: var(--sans);
+    font-size: .95rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .15s, transform .1s;
+    margin-top: .5rem;
+  }
+  .btn-submit:hover { background: #a93226; }
+  .btn-submit:active { transform: scale(.98); }
+  .btn-submit:disabled { background: #ccc; cursor: not-allowed; }
+
+  /* ── INVENTORY TABLE ── */
+  .inv-table { width: 100%; border-collapse: collapse; }
+  .inv-table thead tr {
+    background: var(--canvas);
+    border-bottom: 2px solid var(--border);
+  }
+  .inv-table th {
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding: .75rem 1rem;
+    text-align: left;
+  }
+  .inv-table th:last-child { text-align: right; }
+  .inv-table td {
+    padding: .9rem 1rem;
+    font-size: .9rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .inv-table tbody tr:last-child td { border-bottom: none; }
+  .inv-table tbody tr { transition: background .1s; }
+  .inv-table tbody tr:hover { background: var(--canvas); }
+
+  .item-name { font-weight: 600; }
+  .item-id {
+    font-family: var(--mono);
+    font-size: .72rem;
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+  .price {
+    font-family: var(--mono);
+    font-size: .85rem;
+    color: var(--ink-soft);
+  }
+  .stock-badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: .85rem;
+    font-weight: 600;
+    padding: .25rem .7rem;
+    border-radius: 6px;
+    float: right;
+  }
+  .stock-ok   { background: #eafaf1; color: var(--ok); }
+  .stock-warn { background: #fef9e7; color: var(--warn); }
+  .stock-out  { background: #fdedec; color: var(--accent); }
+
+  /* ── RECORD TABLE ── */
+  .rec-table { width: 100%; border-collapse: collapse; }
+  .rec-table thead tr {
+    background: var(--canvas);
+    border-bottom: 2px solid var(--border);
+  }
+  .rec-table th {
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding: .75rem 1rem;
+    text-align: left;
+  }
+  .rec-table td {
+    padding: .85rem 1rem;
+    font-size: .85rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .rec-table tbody tr:last-child td { border-bottom: none; }
+  .rec-table tbody tr { transition: background .1s; }
+  .rec-table tbody tr:hover { background: var(--canvas); }
+
+  .rec-time-sub { font-family: var(--mono); font-size: .72rem; color: var(--ink-soft); }
+  .rec-time-main { font-weight: 600; font-size: .82rem; margin-top: 2px; }
+  .chip {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: .75rem;
+    font-weight: 600;
+    padding: .2rem .6rem;
+    border-radius: 5px;
+    background: #eaf3fc;
+    color: var(--accent2);
+  }
+  .rec-loc { font-weight: 500; }
+  .rec-purpose { font-size: .78rem; color: var(--ink-soft); margin-top: 2px; }
+  .empty-row td {
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: .85rem;
+    padding: 2.5rem 1rem;
+    font-style: italic;
+  }
+
+  /* ── RIGHT COLUMN ── */
+  .right-col { display: flex; flex-direction: column; gap: 1.5rem; }
+
+  /* ── RESET BUTTON ── */
+  .btn-reset {
+    font-family: var(--mono);
+    font-size: .72rem;
+    color: var(--ink-soft);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: .3rem .7rem;
+    cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+  .btn-reset:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    background: var(--ink);
+    color: #fff;
+    padding: .85rem 1.4rem;
+    border-radius: 10px;
+    font-size: .88rem;
+    font-weight: 500;
+    border-left: 4px solid var(--ok);
+    box-shadow: 0 8px 32px rgba(0,0,0,.18);
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity .25s, transform .25s;
+    pointer-events: none;
+    z-index: 999;
+    max-width: 320px;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.error { border-left-color: var(--accent); }
+
+  /* ── AIRTABLE CONFIG NOTICE ── */
+  .config-notice {
+    background: #fffbea;
+    border: 1px solid #f0d060;
+    border-radius: 8px;
+    padding: .9rem 1.1rem;
+    font-size: .8rem;
+    color: #7d6608;
+    margin-bottom: 1.5rem;
+    line-height: 1.6;
+  }
+  .config-notice strong { color: #5d4e00; }
+  .config-notice code {
+    font-family: var(--mono);
+    background: rgba(0,0,0,.06);
+    padding: .1em .35em;
+    border-radius: 4px;
+  }
+
+  .fade-in { animation: fadeUp .25s ease both; }
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(8px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span class="dot"></span>永社辦｜紀念品管理系統</h1>
+  <span class="badge live" id="modeLabel">DEMO 模式</span>
+</header>
+
+<div class="layout">
+
+  <!-- ── LEFT: FORM ── -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h2>紀念品申請</h2>
+      </div>
+      <div class="card-body">
+
+        <div class="config-notice" id="demoNotice">
+          ⚠️ 目前為 <strong>Demo 模式</strong>，資料存於本機瀏覽器。<br>
+          串接 Airtable 後請將下方設定填入，即可多人共用即時資料庫。<br>
+          <code>AIRTABLE_TOKEN</code>、<code>BASE_ID</code>、<code>TABLE_INVENTORY</code>、<code>TABLE_RECORDS</code>
+        </div>
+
+        <form id="reqForm">
+          <div class="field">
+            <label>申請人姓名</label>
+            <input type="text" id="fName" placeholder="例：王小明 老師" required>
+          </div>
+          <div class="field">
+            <label>需要品項</label>
+            <select id="fItem" required>
+              <option value="" disabled selected>請選擇…</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>需要數量</label>
+            <input type="number" id="fQty" min="1" placeholder="填寫數字" required>
+          </div>
+          <div class="field">
+            <label>預計使用時間</label>
+            <input type="datetime-local" id="fTime" required>
+          </div>
+          <div class="field">
+            <label>送達地點</label>
+            <input type="text" id="fLoc" placeholder="例：行政大樓 302 會議室" required>
+          </div>
+          <div class="field">
+            <label>用途說明</label>
+            <textarea id="fPurpose" placeholder="例：外賓參訪贈禮" required></textarea>
+          </div>
+          <button type="submit" class="btn-submit" id="submitBtn">送出申請</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT ── -->
+  <div class="right-col">
+
+    <!-- 庫存表 -->
+    <div class="card">
+      <div class="card-header">
+        <h2>即時庫存</h2>
+        <button class="btn-reset" onclick="resetAll()">重設 Demo 資料</button>
+      </div>
+      <table class="inv-table">
+        <thead>
+          <tr>
+            <th>品項</th>
+            <th>單價</th>
+            <th style="text-align:right">現存數量</th>
+          </tr>
+        </thead>
+        <tbody id="invBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 申請記錄 -->
+    <div class="card">
+      <div class="card-header">
+        <h2>申請記錄</h2>
+      </div>
+      <table class="rec-table">
+        <thead>
+          <tr>
+            <th>時間</th>
+            <th>申請人</th>
+            <th>品項 × 數量</th>
+            <th>地點／用途</th>
+          </tr>
+        </thead>
+        <tbody id="recBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════════
+   ① AIRTABLE 設定區
+   串接真實資料庫時，填入以下四個值
+   ══════════════════════════════════════════ */
+const AIRTABLE_TOKEN  = 'patxHXBAOvaHASiE7.dd08cc787cf17f17be3d4418fa03a83c82b444fb87869e2d8bce388e342c780f';          // 你的 Personal Access Token
+const BASE_ID         = 'appROqnEKZJqzethQ';          // appXXXXXXXX
+const TABLE_INVENTORY = 'tbls6FtKLQafbDftJ';          // 庫存表的 Table ID（tblXXXXXX）
+const TABLE_RECORDS   = 'tblZKZS0U55FEvbY7';          // 申請記錄的 Table ID
+
+const USE_AIRTABLE = AIRTABLE_TOKEN && BASE_ID && TABLE_INVENTORY && TABLE_RECORDS;
+
+/* ══════════════════════════════════════════
+   ② DEMO 資料（Airtable 未設定時使用）
+   ══════════════════════════════════════════ */
+const DEMO_INVENTORY = [
+  { id: 'P001', name: '永社環保袋',   price: 120, stock: 150 },
+  { id: 'P002', name: '紀念標籤卡',   price: 50,  stock: 80  },
+  { id: 'P003', name: '特製原子筆',   price: 15,  stock: 300 },
+  { id: 'P004', name: '高級保溫瓶',   price: 450, stock: 8   },
+];
+
+/* ══════════════════════════════════════════
+   ③ 狀態
+   ══════════════════════════════════════════ */
+let inventory = JSON.parse(localStorage.getItem('inv_data'))
+                || JSON.parse(JSON.stringify(DEMO_INVENTORY));
+let records   = JSON.parse(localStorage.getItem('rec_data')) || [];
+
+/* ══════════════════════════════════════════
+   ④ Airtable API helpers
+   ══════════════════════════════════════════ */
+const AT_HEADERS = {
+  'Authorization': `Bearer ${AIRTABLE_TOKEN}`,
+  'Content-Type': 'application/json'
+};
+const atUrl = (table, extra='') =>
+  `https://api.airtable.com/v0/${BASE_ID}/${table}${extra}`;
+
+async function atGet(table) {
+  const res = await fetch(atUrl(table), { headers: AT_HEADERS });
+  const data = await res.json();
+  return data.records || [];
+}
+async function atPatch(table, id, fields) {
+  await fetch(atUrl(table, `/${id}`), {
+    method: 'PATCH', headers: AT_HEADERS,
+    body: JSON.stringify({ fields })
+  });
+}
+async function atCreate(table, fields) {
+  await fetch(atUrl(table), {
+    method: 'POST', headers: AT_HEADERS,
+    body: JSON.stringify({ fields })
+  });
+}
+
+/* ══════════════════════════════════════════
+   ⑤ 讀取庫存（Airtable 或 Local）
+   ══════════════════════════════════════════ */
+async function loadInventory() {
+  if (!USE_AIRTABLE) return;
+  try {
+    const recs = await atGet(TABLE_INVENTORY);
+    inventory = recs.map(r => ({
+      _atId: r.id,
+      id:    r.fields['品項編號'] || r.id,
+      name:  r.fields['品項名稱'],
+      price: r.fields['單價'] || 0,
+      stock: r.fields['現存數量'] || 0,
+    }));
+    const recs2 = await atGet(TABLE_RECORDS);
+    records = recs2.map(r => ({
+      name:     r.fields['申請人'],
+      itemName: r.fields['品項名稱'],
+      qty:      r.fields['數量'],
+      useTime:  r.fields['使用時間'],
+      location: r.fields['送達地點'],
+      purpose:  r.fields['用途'],
+      submitTime: r.fields['申請時間'] || '',
+    })).reverse();
+  } catch(e) { console.error('Airtable load error', e); }
+}
+
+/* ══════════════════════════════════════════
+   ⑥ 渲染
+   ══════════════════════════════════════════ */
+function stockClass(s) {
+  if (s > 30) return 'stock-ok';
+  if (s > 0)  return 'stock-warn';
+  return 'stock-out';
+}
+
+function renderInventory() {
+  const tbody  = document.getElementById('invBody');
+  const select = document.getElementById('fItem');
+  tbody.innerHTML = '';
+  select.innerHTML = '<option value="" disabled selected>請選擇…</option>';
+
+  inventory.forEach(item => {
+    const tr = document.createElement('tr');
+    tr.className = 'fade-in';
+    tr.innerHTML = `
+      <td>
+        <div class="item-name">${item.name}</div>
+        <div class="item-id">${item.id}</div>
+      </td>
+      <td><span class="price">NT$ ${item.price}</span></td>
+      <td><span class="stock-badge ${stockClass(item.stock)}">${item.stock}</span></td>
+    `;
+    tbody.appendChild(tr);
+
+    const opt = document.createElement('option');
+    opt.value = item.id;
+    opt.textContent = `${item.name}（剩 ${item.stock}）`;
+    opt.disabled = item.stock === 0;
+    if (item.stock === 0) opt.textContent += ' — 已發完';
+    select.appendChild(opt);
+  });
+}
+
+function fmtDT(str) {
+  if (!str) return '—';
+  return str.replace('T', ' ').slice(0, 16);
+}
+
+function renderRecords() {
+  const tbody = document.getElementById('recBody');
+  tbody.innerHTML = '';
+  if (records.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="4">目前尚無申請紀錄</td></tr>';
+    return;
+  }
+  [...records].slice(0, 50).forEach(r => {
+    const tr = document.createElement('tr');
+    tr.className = 'fade-in';
+    tr.innerHTML = `
+      <td>
+        <div class="rec-time-sub">${r.submitTime}</div>
+        <div class="rec-time-main">${fmtDT(r.useTime)}</div>
+      </td>
+      <td>${r.name || '—'}</td>
+      <td><span class="chip">${r.itemName} × ${r.qty}</span></td>
+      <td>
+        <div class="rec-loc">${r.location || '—'}</div>
+        <div class="rec-purpose">${r.purpose || ''}</div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ══════════════════════════════════════════
+   ⑦ 表單送出
+   ══════════════════════════════════════════ */
+document.getElementById('reqForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+
+  const itemId = document.getElementById('fItem').value;
+  const qty    = parseInt(document.getElementById('fQty').value);
+  const idx    = inventory.findIndex(i => i.id === itemId);
+  if (idx === -1) return;
+  const item   = inventory[idx];
+
+  if (qty > item.stock) {
+    toast(`庫存不足！${item.name} 僅剩 ${item.stock} 個`, true);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = '處理中…';
+
+  const now = new Date().toLocaleString('zh-TW', { hour12: false });
+  const rec = {
+    name:      document.getElementById('fName').value,
+    itemName:  item.name,
+    qty,
+    useTime:   document.getElementById('fTime').value,
+    location:  document.getElementById('fLoc').value,
+    purpose:   document.getElementById('fPurpose').value,
+    submitTime: now,
+  };
+
+  if (USE_AIRTABLE) {
+    // 扣庫存
+    await atPatch(TABLE_INVENTORY, item._atId, { '現存數量': item.stock - qty });
+    // 新增申請記錄
+    await atCreate(TABLE_RECORDS, {
+      '申請人':   rec.name,
+      '品項名稱': rec.itemName,
+      '數量':     rec.qty,
+      '使用時間': rec.useTime,
+      '送達地點': rec.location,
+      '用途':     rec.purpose,
+    });
+    await loadInventory();
+  } else {
+    // Local demo
+    inventory[idx].stock -= qty;
+    records.unshift(rec);
+    localStorage.setItem('inv_data', JSON.stringify(inventory));
+    localStorage.setItem('rec_data', JSON.stringify(records));
+  }
+
+  renderInventory();
+  renderRecords();
+  this.reset();
+  btn.disabled = false;
+  btn.textContent = '送出申請';
+  toast(`✓ 申請成功！${item.name} × ${qty} 已記錄，庫存即時更新。`);
+});
+
+/* ══════════════════════════════════════════
+   ⑧ 其他
+   ══════════════════════════════════════════ */
+function toast(msg, isErr=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = isErr ? 'error' : '';
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+function resetAll() {
+  if (!confirm('確定要重設 Demo 資料嗎？')) return;
+  localStorage.removeItem('inv_data');
+  localStorage.removeItem('rec_data');
+  inventory = JSON.parse(JSON.stringify(DEMO_INVENTORY));
+  records   = [];
+  renderInventory();
+  renderRecords();
+}
+
+/* ══════════════════════════════════════════
+   ⑨ 初始化
+   ══════════════════════════════════════════ */
+(async () => {
+  if (USE_AIRTABLE) {
+    document.getElementById('modeLabel').textContent = 'AIRTABLE 即時';
+    document.getElementById('demoNotice').style.display = 'none';
+    await loadInventory();
+  }
+  renderInventory();
+  renderRecords();
+})();
+</script>
+</body>
+</html>
